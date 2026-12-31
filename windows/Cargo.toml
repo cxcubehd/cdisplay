@@ -1,0 +1,40 @@
+[package]
+name = "cdisplay"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "Apache-2.0"
+description = "A low-latency viewer for capture cards"
+publish = false
+
+[dependencies]
+windows-reactor = "0.101"
+windows-registry = "0.101"
+windows = { version = "0.101", features = [
+    "Devices_Enumeration",
+    "Foundation",
+    "Foundation_Collections",
+    "Media_Audio",
+    "Media_Capture",
+    "Media_Devices",
+    "Media_MediaProperties",
+    "Media_Render",
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Media_KernelStreaming",
+    "Win32_Media_MediaFoundation",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_Power",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

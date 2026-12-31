@@ -9,17 +9,57 @@ on:
 jobs:
   macos:
     runs-on: macos-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Build
-        run: make -C macos app
-      # Pushing a v* tag publishes the build as a release.
+        run: |
+          make -C macos app
+          ditto -c -k --keepParent macos/build/cdisplay.app cdisplay-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: cdisplay-macos.zip
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Signs the package if the repository has a certificate, as a Base64 .pfx file.
+      - name: Build
+        env:
+          CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          rustup update stable
+          if ($env:CERTIFICATE) {
+            $file = "$env:RUNNER_TEMP\certificate.pfx"
+            [IO.File]::WriteAllBytes($file, [Convert]::FromBase64String($env:CERTIFICATE))
+            windows\package.ps1 -Certificate $file -Password $env:PASSWORD
+          } else {
+            windows\package.ps1
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            windows/build/cdisplay.msix
+            windows/build/cdisplay.cer
+
+  # Pushing a v* tag publishes the builds as a release.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [macos, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ditto -c -k --keepParent macos/build/cdisplay.app "cdisplay-$GITHUB_REF_NAME-macos.zip"
-          gh release create "$GITHUB_REF_NAME" "cdisplay-$GITHUB_REF_NAME-macos.zip" --verify-tag --generate-notes
+          mv cdisplay-macos.zip "cdisplay-$GITHUB_REF_NAME-macos.zip"
+          mv cdisplay.msix "cdisplay-$GITHUB_REF_NAME-windows.msix"
+          gh release create "$GITHUB_REF_NAME" cdisplay* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
