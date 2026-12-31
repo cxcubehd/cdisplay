@@ -51,7 +51,8 @@ impl Inputs {
             Some(index) => _ = chosen.remove(index),
             None => chosen.push(id.to_owned()),
         }
-        settings::set_list("inputs", &chosen);
+        // A device ID never holds a line break, so the IDs are saved one to a line.
+        settings::set("inputs", chosen.join("\n"));
         self.chosen = Some(chosen);
     }
 
@@ -95,7 +96,7 @@ impl Application for Inputs {
         _ = context.sender().send(Message::Started);
         Self {
             devices: devices::video(),
-            chosen: settings::get_list("inputs"),
+            chosen: settings::get("inputs").map(|ids| ids.lines().map(str::to_owned).collect()),
             open: HashSet::new(),
         }
     }

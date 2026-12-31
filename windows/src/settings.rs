@@ -1,28 +1,27 @@
-//! Options saved in the registry.
+//! Options saved in the settings that Windows keeps for the installed app.
 
-use windows_registry::CURRENT_USER;
+use windows::Foundation::Collections::IPropertySet;
+use windows::Foundation::{IPropertyValue, PropertyValue};
+use windows::Storage::ApplicationData;
+use windows::core::{HSTRING, Interface, Result};
 
-const KEY: &str = r"Software\cdisplay";
+fn values() -> Result<IPropertySet> {
+    ApplicationData::Current()?.LocalSettings()?.Values()
+}
 
 pub fn get(name: &str) -> Option<String> {
-    CURRENT_USER.open(KEY).ok()?.get_string(name).ok()
+    let read = || -> Result<HSTRING> {
+        values()?.Lookup(&name.into())?.cast::<IPropertyValue>()?.GetString()
+    };
+    Some(read().ok()?.to_string_lossy())
 }
 
 pub fn set(name: &str, value: impl ToString) {
-    if let Ok(key) = CURRENT_USER.create(KEY) {
-        _ = key.set_string(name, value.to_string());
-    }
-}
-
-pub fn get_list(name: &str) -> Option<Vec<String>> {
-    CURRENT_USER.open(KEY).ok()?.get_multi_string(name).ok()
-}
-
-pub fn set_list(name: &str, values: &[String]) {
-    let values: Vec<&str> = values.iter().map(String::as_str).collect();
-    if let Ok(key) = CURRENT_USER.create(KEY) {
-        _ = key.set_multi_string(name, &values);
-    }
+    let write = || -> Result<bool> {
+        let value = PropertyValue::CreateString(&value.to_string().into())?;
+        values()?.Insert(&name.into(), &value)
+    };
+    _ = write();
 }
 
 /// The saved options of one input.

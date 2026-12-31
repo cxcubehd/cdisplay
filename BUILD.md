@@ -25,6 +25,8 @@ You need Windows 10 or later, [Rust](https://rustup.rs) 1.95 or later with the V
 
 The app is built for 64-bit Intel and AMD PCs. On another kind of PC, run `rustup target add x86_64-pc-windows-msvc` first.
 
+Windows keeps settings only for an installed package, so a build that runs this way saves no options.
+
 To make the package, you also need the Windows SDK, which comes with the build tools.
 
 | Command | What it does |
